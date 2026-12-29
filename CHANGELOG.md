@@ -77,8 +77,8 @@ backup for rollback; the additive assets table can remain with old code.
 - Real D1 atomicity and race behavior are unproven. The fake D1 unit-test
   implementation is sequential; local Wrangler smoke tests do not establish
   concurrent production transaction behavior.
-- Docker guide commands are unverified because Docker is unavailable in the
-  release environment. The Dockerfile is unchanged.
+- The Docker guide was tested locally with Caddy's local certificate authority.
+  Public DNS and Let's Encrypt certificates were not tested.
 - Live Cloudflare deployment, native agent skill discovery, link unfurls,
   downloaded release checksums, and published provenance require owner checks
   after deployment and tagging. No deployment or tag is part of this PR.

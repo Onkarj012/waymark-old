@@ -1,8 +1,10 @@
 # Self-host with Docker and Caddy
 
-These Docker, Compose, TLS, backup, and restore commands are unverified in the
-release environment, where Docker is unavailable. Review them on a disposable
-host before using them with live data. The repository Dockerfile is unchanged.
+This setup was tested on December 29, 2026 with Docker 29 on a local machine:
+the image build, the Compose file as UID 10001, TLS through Caddy's local
+certificate authority, device login, publishing, and a backup restored into a
+new volume. Public DNS and Let's Encrypt certificates were not tested. Try a
+restore on a disposable host before you depend on it.
 
 You need Docker Compose, two DNS names pointing to your host, and inbound ports
 80 and 443 for Caddy. This example uses `pages.example.com` and
