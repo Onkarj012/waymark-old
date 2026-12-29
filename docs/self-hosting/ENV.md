@@ -113,8 +113,8 @@ npx wrangler secret delete WAYMARK_ADMIN_PASSCODE -c wrangler.control.toml
 ### Set the non-secret `[vars]`
 
 Edit the `[vars]` block directly in `wrangler.control.toml` and
-`wrangler.content.toml` (plain TOML, safe to commit since they hold no
-secrets):
+`wrangler.content.toml`. Both files are gitignored. Keep them local, because
+they name your account and database:
 
 ```toml
 [vars]

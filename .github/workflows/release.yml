@@ -114,7 +114,7 @@ jobs:
 
           ## Install
 
-          Download the archive for your OS and architecture, then verify it with `sha256sum -c SHA256SUMS`. Verify provenance with `gh attestation verify <archive> -R Onkarj012/Waymark`.
+          Download the archive for your OS and architecture, then verify it with `sha256sum --ignore-missing -c SHA256SUMS`. Verify provenance with `gh attestation verify <archive> -R Onkarj012/Waymark`.
 
           See the repository CHANGELOG for release details.
           EOF

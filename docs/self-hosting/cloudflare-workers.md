@@ -19,7 +19,9 @@ Agents starting from the repository URL should follow
 
 - A Cloudflare account
 - Node.js 24 LTS and npm, recommended for this lockfile. Node 22.12+ also meets
-  the pinned Wrangler and Vite requirements; Node 18 and 20 do not.
+  the pinned Wrangler and Vite requirements; Node 18 and 20 do not. Use Node 24
+  for `npm test`: three tests fail on Node 22, whose built-in SQLite cuts text
+  at a NUL byte.
 - The `wrangler` CLI (installed as a dev dependency of `workers/`; invoke it
   with `npx wrangler` from that directory)
 - The `waymark` CLI, or the latest patch release of Go 1.25+ to build it
