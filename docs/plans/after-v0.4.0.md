@@ -27,7 +27,7 @@ Do 1 first. If it finds a race, fix that before anything else.
 
 | # | Work | Why | Done when |
 |---|---|---|---|
-| 6 | `waymark create --bundle page.html` | Publishing images means uploading, copying URLs and editing HTML. The demo needs a 480-line script for this. | It uploads local files the page references with the page's TTL, rewrites the links, and deletes its uploads if publishing fails. The demo script uses it. |
+| 6 | `waymark create --bundle page.html` | Publishing images means uploading, copying URLs and editing HTML. The demo needs a 466-line script for this. | It uploads local files the page references with the page's TTL, rewrites the links, and deletes its uploads if publishing fails. The demo script uses it. |
 | 7 | A source file that remembers its page | Updating from a second machine means copying a timestamp by hand. | `waymark publish` creates or updates from that file, and stops if the page changed elsewhere |
 
 Build 6 before 7, because 7 has to record the assets that 6 uploads. Item 4

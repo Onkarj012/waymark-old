@@ -138,7 +138,7 @@ file.
 ## Summary counts
 
 - Go server: 7 variables (3 required, 4 optional).
-- Control worker: 6 variables/bindings (4 required — including the D1
-  binding and the `WAYMARK_ADMIN_PASSCODE` secret — 2 optional).
-- Content worker: 3 variables/bindings (all required).
+- Control worker: 7 variables/bindings (4 required — including the D1
+  binding and the `WAYMARK_ADMIN_PASSCODE` secret — 3 optional).
+- Content worker: 4 variables/bindings (3 required, 1 optional).
 - CLI: 4 variables (all optional; all have config-file or flag fallbacks).
