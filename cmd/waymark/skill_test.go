@@ -102,17 +102,9 @@ func TestSkillInstallManagedEmbedded(t *testing.T) {
 			t.Fatalf("installed %s: %v", name, err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(destination, "stale.txt"), []byte("stale"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(marker, []byte(`{"format":"waymark-managed-skill-v1","cli_version":"older"}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	ageManagedSkill(t, marker)
 	if err := cmdSkill([]string{"install"}); err != nil {
 		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(destination, "stale.txt")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("version refresh retained stale file: %v", err)
 	}
 	data, err = os.ReadFile(marker)
 	if err != nil || !strings.Contains(string(data), `"cli_version":"`+version+`"`) {
@@ -157,6 +149,40 @@ func TestSkillInstallManagedEmbedded(t *testing.T) {
 			after, err := os.Lstat(destination)
 			if err != nil || !os.SameFile(before, after) {
 				t.Fatalf("unmanaged destination changed: %v", err)
+			}
+		})
+	}
+}
+
+func ageManagedSkill(t *testing.T, marker string) {
+	t.Helper()
+	data, err := os.ReadFile(marker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	older := strings.Replace(string(data), `"cli_version":"`+version+`"`, `"cli_version":"older"`, 1)
+	if err := os.WriteFile(marker, []byte(older), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSkillRefreshKeepsUserChanges(t *testing.T) {
+	for _, name := range []string{"SKILL.md", "notes.md"} {
+		t.Run(name, func(t *testing.T) {
+			destination := filepath.Join(skillTestHome(t), ".agents", "skills", "waymark")
+			if err := cmdSkill([]string{"install"}); err != nil {
+				t.Fatal(err)
+			}
+			changed := filepath.Join(destination, name)
+			if err := os.WriteFile(changed, []byte("mine"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			ageManagedSkill(t, filepath.Join(destination, managedSkillMarker))
+			if err := cmdSkill([]string{"install"}); err == nil || !strings.Contains(err.Error(), name) {
+				t.Fatalf("refresh error = %v, want refusal naming %s", err, name)
+			}
+			if data, err := os.ReadFile(changed); err != nil || string(data) != "mine" {
+				t.Fatalf("user change lost: %q, %v", data, err)
 			}
 		})
 	}

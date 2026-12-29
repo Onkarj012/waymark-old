@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -24,13 +25,15 @@ Directory symlinks are resolved to a canonical path.
 The default client is agents (~/.agents/skills/waymark). Other clients use
 $CODEX_HOME/skills/waymark (or ~/.codex/skills/waymark) and ~/.claude/skills/waymark.
 Existing unmanaged files, directories, and different symlinks are never replaced.
+A managed copy that you edited or added files to is not refreshed.
 `
 
 const managedSkillMarker = ".waymark-managed.json"
 
 type managedSkill struct {
-	Format     string `json:"format"`
-	CLIVersion string `json:"cli_version"`
+	Format     string            `json:"format"`
+	CLIVersion string            `json:"cli_version"`
+	Files      map[string]string `json:"files"` // relative path to SHA-256, to detect user changes
 }
 
 const managedSkillFormat = "waymark-managed-skill-v1"
@@ -147,6 +150,9 @@ func installEmbeddedSkill(destination string) error {
 			fmt.Printf("Skill already installed at %s (CLI %s)\n", destination, version)
 			return nil
 		}
+		if err := checkManagedSkillUnchanged(destination, marker); err != nil {
+			return err
+		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("inspect existing skill installation: %w", err)
 	}
@@ -188,8 +194,34 @@ func installEmbeddedSkill(destination string) error {
 	return nil
 }
 
+func checkManagedSkillUnchanged(destination string, marker managedSkill) error {
+	return filepath.WalkDir(destination, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return fmt.Errorf("inspect managed skill: %w", walkErr)
+		}
+		relative, err := filepath.Rel(destination, path)
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() || relative == managedSkillMarker {
+			return nil
+		}
+		if entry.Type().IsRegular() {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return fmt.Errorf("inspect managed skill: %w", err)
+			}
+			if marker.Files[filepath.ToSlash(relative)] == fmt.Sprintf("%x", sha256.Sum256(data)) {
+				return nil
+			}
+		}
+		return fmt.Errorf("refusing to refresh the skill at %s because %s was added or changed; move that directory elsewhere, then run this command again", destination, relative)
+	})
+}
+
 func writeEmbeddedSkill(destination string) error {
 	root := ".skills/waymark"
+	files := map[string]string{}
 	err := fs.WalkDir(waymarkskill.Files, root, func(name string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -208,6 +240,7 @@ func writeEmbeddedSkill(destination string) error {
 		if err != nil {
 			return err
 		}
+		files[filepath.ToSlash(relative)] = fmt.Sprintf("%x", sha256.Sum256(data))
 		path := filepath.Join(destination, relative)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			return err
@@ -217,7 +250,7 @@ func writeEmbeddedSkill(destination string) error {
 	if err != nil {
 		return fmt.Errorf("write embedded skill: %w", err)
 	}
-	marker, err := json.Marshal(managedSkill{Format: managedSkillFormat, CLIVersion: version})
+	marker, err := json.Marshal(managedSkill{Format: managedSkillFormat, CLIVersion: version, Files: files})
 	if err != nil {
 		return fmt.Errorf("encode managed skill marker: %w", err)
 	}
