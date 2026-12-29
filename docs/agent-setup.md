@@ -91,7 +91,7 @@ to connect a device.
 
 For a new instance, first obtain approval for resource creation and deployment:
 
-1. Use Node.js 24 LTS and npm. The lockfile requires at least Node 22.12;
+1. Use Node.js 24 LTS and npm. The lockfile requires at least Node 22.19;
    Node 18 and 20 are insufficient. From `workers/`, run `npm ci`, then
    `npx wrangler login`. The owner completes the Cloudflare browser flow.
 2. In **Workers & Pages**, have the owner check or choose their account's

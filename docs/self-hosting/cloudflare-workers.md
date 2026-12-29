@@ -18,7 +18,7 @@ Agents starting from the repository URL should follow
 ## Prerequisites
 
 - A Cloudflare account
-- Node.js 24 LTS and npm, recommended for this lockfile. Node 22.12+ also meets
+- Node.js 24 LTS and npm, recommended for this lockfile. Node 22.19+ also meets
   the pinned Wrangler and Vite requirements; Node 18 and 20 do not. Use Node 24
   for `npm test`: three tests fail on Node 22, whose built-in SQLite cuts text
   at a NUL byte.
