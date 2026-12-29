@@ -15,6 +15,9 @@ approve() { local lf=$1 uc jar=$R/cjar page csrf
   page=$(curl -s "${RES[@]}" -c $jar -b $jar "$C/activate?code=$uc"); csrf=$(echo "$page" | grep -oE 'name="csrf" value="[^"]+"' | head -1 | sed 's/.*value="//;s/"$//')
   curl -s "${RES[@]}" -c $jar -b $jar -o /dev/null -H "Origin: $C" --data-urlencode "csrf=$csrf" --data-urlencode "code=$uc" --data-urlencode decision=approved $C/activate; }
 
+# The old CLI and server require an inline <style>. Reuses page.html and dot.png from smoke.sh.
+sed 's#</head>#<style>body{margin:0}</style></head>#' $R/work/page.html > $R/work/page-style.html
+
 echo "### OLD server (origin/main) + NEW CLI"
 start $R/bin/server-main
 $R/bin/waymark login --server $P --device-name compat > $R/cwork/l.out 2>&1 & LP=$!; approve $R/cwork/l.out; wait $LP; echo "  login exit=$?"
