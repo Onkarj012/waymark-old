@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -221,6 +222,10 @@ func sourceDestination(output string) (*os.Root, string, error) {
 		return nil, "", err
 	}
 	base := filepath.VolumeName(absolute) + string(filepath.Separator)
+	absolute, err = resolveSystemSymlink(base, absolute)
+	if err != nil {
+		return nil, "", err
+	}
 	root, err := os.OpenRoot(base)
 	if err != nil {
 		return nil, "", err
@@ -252,6 +257,27 @@ func sourceDestination(output string) (*os.Root, string, error) {
 		return nil, "", errors.New("output must name a file")
 	}
 	return root, name, nil
+}
+
+// macOS ships /tmp and /var as symlinks into /private. Only the administrator
+// can create entries directly under /, so following that one level is safe.
+func resolveSystemSymlink(base, absolute string) (string, error) {
+	if runtime.GOOS == "windows" {
+		return absolute, nil
+	}
+	first, rest, found := strings.Cut(strings.TrimPrefix(absolute, base), string(filepath.Separator))
+	if !found {
+		return absolute, nil
+	}
+	info, err := os.Lstat(base + first)
+	if err != nil || info.Mode()&os.ModeSymlink == 0 {
+		return absolute, nil
+	}
+	resolved, err := filepath.EvalSymlinks(base + first)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(resolved, rest), nil
 }
 
 func stageSource(root *os.Root, data []byte) (string, os.FileInfo, error) {

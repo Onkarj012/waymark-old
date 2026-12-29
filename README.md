@@ -121,7 +121,8 @@ waymark pull --output ./report.html PAGE_ID
 This requires deploying the updated backend, not just upgrading the CLI.
 It downloads stored HTML without rendering it and creates a `0600` metadata
 sidecar at `report.html.source.json`. Neither target may already exist.
-Use an existing directory with no symlink components. Filesystems that cannot
+Use an existing directory with no symlink components. System links directly under
+`/`, such as `/tmp` on macOS, are allowed. Filesystems that cannot
 enforce private permissions or atomic no-clobber links fail safely; Windows
 source-export support is not yet verified.
 The sidecar preserves the exact remote timestamp and checksum. Legacy themed
