@@ -119,6 +119,7 @@ if [[ -z "$SERVER_URL" && -z "${WAYMARK_URL:-}" && -n "${WAYMARK_SERVER:-}" ]]; 
   SERVER_URL="$WAYMARK_SERVER"
 fi
 
+# ${ARR[@]+...} keeps empty arrays working under set -u in macOS Bash 3.2.
 SERVER_ARGS=()
 if [[ -n "$SERVER_URL" ]]; then
   SERVER_ARGS=("--server" "$SERVER_URL")
@@ -135,7 +136,7 @@ elif [[ -n "$TTL_DAYS" ]]; then
 fi
 
 echo "==> Checking Waymark authentication..."
-"$WAYMARK_RESOLVED" status "${SERVER_ARGS[@]}"
+"$WAYMARK_RESOLVED" status ${SERVER_ARGS[@]+"${SERVER_ARGS[@]}"}
 
 TMPDIR_STAGE="$(mktemp -d)"
 ASSETS_MAP="$TMPDIR_STAGE/assets-map.json"
@@ -160,7 +161,7 @@ fi
 ASSET_COUNT="${#ASSET_FILES[@]}"
 if [[ "$ASSET_COUNT" -gt 0 ]]; then
   echo "==> Uploading $ASSET_COUNT asset(s)..."
-  ASSET_JSON="$("$WAYMARK_RESOLVED" asset upload "${SERVER_ARGS[@]}" "${ASSET_TTL_ARGS[@]}" --json "${ASSET_FILES[@]}")"
+  ASSET_JSON="$("$WAYMARK_RESOLVED" asset upload ${SERVER_ARGS[@]+"${SERVER_ARGS[@]}"} ${ASSET_TTL_ARGS[@]+"${ASSET_TTL_ARGS[@]}"} --json "${ASSET_FILES[@]}")"
   python3 - "$ASSETS_MAP" "$ASSET_JSON" <<'PY'
 import json
 import sys
@@ -246,16 +247,9 @@ for name in "${tier3[@]}"; do
   fi
 done
 
-# --- Rewrite and publish each page in dependency order ---------------------
-
-echo "==> Publishing ${#ORDERED_PAGES[@]} page(s) in dependency order..."
-
-for page_name in "${ORDERED_PAGES[@]}"; do
-  staged_file="$STAGE_HTML_DIR/$page_name"
-
-  # Rewrite assets/<filename> and already-published page links in staged HTML,
-  # and extract <title> + clean slug.
-  meta_out="$(python3 - "$staged_file" "$ASSETS_MAP" "$PAGES_MAP" "$page_name" <<'PY'
+# macOS Bash 3.2 cannot parse these heredocs inside $(...), so they are functions.
+rewrite_page() {
+  python3 - "$@" <<'PY'
 import html
 import json
 import re
@@ -314,12 +308,48 @@ slug = f"demo-{slug_stem}"
 
 print(json.dumps({"title": title, "slug": slug}))
 PY
-)"
+}
+
+rewrite_page_links() {
+  python3 - "$@" <<'PY'
+import json, re, sys
+html_path, pages_map_path = sys.argv[1:3]
+with open(html_path, "r", encoding="utf-8") as fh:
+    orig = fh.read()
+with open(pages_map_path, "r", encoding="utf-8") as fh:
+    pages_map = json.load(fh)
+content = orig
+for target_name, page_url in sorted(pages_map.items(), key=lambda kv: len(kv[0]), reverse=True):
+    pattern = re.compile(
+        r'((?i:href|src)\s*=\s*["\'])(?:\./)?'
+        + re.escape(target_name)
+        + r'((?:[#?][^"\']*)?["\'])'
+    )
+    content = pattern.sub(lambda m, u=page_url: m.group(1) + u + m.group(2), content)
+if content != orig:
+    with open(html_path, "w", encoding="utf-8") as fh:
+        fh.write(content)
+    print("1")
+else:
+    print("0")
+PY
+}
+
+# --- Rewrite and publish each page in dependency order ---------------------
+
+echo "==> Publishing ${#ORDERED_PAGES[@]} page(s) in dependency order..."
+
+for page_name in "${ORDERED_PAGES[@]}"; do
+  staged_file="$STAGE_HTML_DIR/$page_name"
+
+  # Rewrite assets/<filename> and already-published page links in staged HTML,
+  # and extract <title> + clean slug.
+  meta_out="$(rewrite_page "$staged_file" "$ASSETS_MAP" "$PAGES_MAP" "$page_name")"
 
   page_title="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["title"])' "$meta_out")"
   page_slug="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["slug"])' "$meta_out")"
 
-  page_json="$("$WAYMARK_RESOLVED" create "${SERVER_ARGS[@]}" "${CREATE_TTL_ARGS[@]}" --json --title "$page_title" --slug "$page_slug" "$staged_file")"
+  page_json="$("$WAYMARK_RESOLVED" create ${SERVER_ARGS[@]+"${SERVER_ARGS[@]}"} ${CREATE_TTL_ARGS[@]+"${CREATE_TTL_ARGS[@]}"} --json --title "$page_title" --slug "$page_slug" "$staged_file")"
 
   python3 - "$PAGES_MAP" "$PAGES_META" "$page_name" "$page_json" <<'PY'
 import json
@@ -362,31 +392,9 @@ if [[ -n "$INDEX_URL" ]]; then
   while IFS=$'\t' read -r page_name page_id; do
     [[ -z "$page_name" ]] && continue
     staged_file="$STAGE_HTML_DIR/$page_name"
-    changed="$(python3 - "$staged_file" "$PAGES_MAP" <<'PY'
-import json, re, sys
-html_path, pages_map_path = sys.argv[1:3]
-with open(html_path, "r", encoding="utf-8") as fh:
-    orig = fh.read()
-with open(pages_map_path, "r", encoding="utf-8") as fh:
-    pages_map = json.load(fh)
-content = orig
-for target_name, page_url in sorted(pages_map.items(), key=lambda kv: len(kv[0]), reverse=True):
-    pattern = re.compile(
-        r'((?i:href|src)\s*=\s*["\'])(?:\./)?'
-        + re.escape(target_name)
-        + r'((?:[#?][^"\']*)?["\'])'
-    )
-    content = pattern.sub(lambda m, u=page_url: m.group(1) + u + m.group(2), content)
-if content != orig:
-    with open(html_path, "w", encoding="utf-8") as fh:
-        fh.write(content)
-    print("1")
-else:
-    print("0")
-PY
-)"
+    changed="$(rewrite_page_links "$staged_file" "$PAGES_MAP")"
     if [[ "$changed" == "1" ]]; then
-      "$WAYMARK_RESOLVED" update "${SERVER_ARGS[@]}" --json "$page_id" "$staged_file" >/dev/null
+      "$WAYMARK_RESOLVED" update ${SERVER_ARGS[@]+"${SERVER_ARGS[@]}"} --json "$page_id" "$staged_file" >/dev/null
       echo "    Updated links in $page_name ($page_id)"
     fi
   done < <(python3 - "$PAGES_META" <<'PY'
