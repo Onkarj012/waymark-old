@@ -74,6 +74,7 @@ func cmdDoctor(args []string) error {
 
 func (report *doctorReport) inspectSkills() {
 	foundCopy := false
+	staleClient := ""
 	for _, agentClient := range []string{"agents", "codex", "claude"} {
 		destination, err := skillDestination(agentClient)
 		if err != nil {
@@ -93,11 +94,21 @@ func (report *doctorReport) inspectSkills() {
 		}
 		markerData, markerErr := os.ReadFile(filepath.Join(destination, managedSkillMarker))
 		var marker managedSkill
-		if markerErr == nil && json.Unmarshal(markerData, &marker) == nil && marker.Format == managedSkillFormat && marker.CLIVersion == version {
-			report.add("agent-skill", "pass", "A managed agent skill matches this CLI version.")
-			return
+		if markerErr == nil && json.Unmarshal(markerData, &marker) == nil && marker.Format == managedSkillFormat {
+			if marker.CLIVersion == version {
+				report.add("agent-skill", "pass", "A managed agent skill matches this CLI version.")
+				return
+			}
+			if staleClient == "" {
+				staleClient = agentClient
+			}
+			continue
 		}
 		foundCopy = true
+	}
+	if staleClient != "" {
+		report.add("agent-skill", "warn", "The installed agent skill came from another CLI version; run `waymark skill install --client "+staleClient+"` to refresh it.")
+		return
 	}
 	if foundCopy {
 		report.add("agent-skill", "warn", "Installed skill copies may drift from this checkout; inspect them before replacing them with a source link.")

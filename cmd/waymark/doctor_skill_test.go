@@ -50,3 +50,28 @@ func TestDoctorInspectsSkillsWithoutRepairingCopies(t *testing.T) {
 		t.Fatal("doctor changed an installed skill")
 	}
 }
+
+func TestDoctorTellsStaleManagedSkillHowToRefresh(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("CODEX_HOME", "")
+	destination := filepath.Join(home, ".claude", "skills", "waymark")
+	if err := os.MkdirAll(destination, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string]string{
+		"SKILL.md":         "old skill",
+		managedSkillMarker: `{"format":"` + managedSkillFormat + `","cli_version":"v0.0.1"}`,
+	} {
+		if err := os.WriteFile(filepath.Join(destination, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report := doctorReport{OK: true}
+	report.inspectSkills()
+	requireDoctorCheck(t, report, "agent-skill", "warn")
+	if !strings.Contains(report.Checks[0].Message, "waymark skill install --client claude") {
+		t.Fatalf("message = %q", report.Checks[0].Message)
+	}
+}
