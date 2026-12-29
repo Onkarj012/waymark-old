@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -225,5 +226,30 @@ func TestPageWriteRejectsTrailingJSONBeforeStorage(t *testing.T) {
 	pages, err := persistence.List(0)
 	if err != nil || len(pages) != 0 {
 		t.Fatal("invalid request persisted a page")
+	}
+}
+
+func TestPageTTLUpperBound(t *testing.T) {
+	h, _, token := assetTestServer(t)
+	document := `<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>T</title></head><body>x</body></html>`
+	create := func(days string) *httptest.ResponseRecorder {
+		return authenticatedRequest(t, h, http.MethodPost, "control.localhost", "/api/pages", token,
+			strings.NewReader(`{"title":"T","raw":true,"html":"`+document+`","ttl_days":`+days+`}`))
+	}
+	if rec := create("36501"); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "ttl_days") {
+		t.Fatalf("create = %d %s", rec.Code, rec.Body)
+	}
+	rec := create("36500")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create at limit = %d %s", rec.Code, rec.Body)
+	}
+	var page struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatal(err)
+	}
+	if rec := authenticatedRequest(t, h, http.MethodPut, "control.localhost", "/api/pages/"+page.ID, token, strings.NewReader(`{"ttl_days":36501}`)); rec.Code != http.StatusBadRequest {
+		t.Fatalf("update = %d %s", rec.Code, rec.Body)
 	}
 }

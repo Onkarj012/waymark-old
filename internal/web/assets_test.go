@@ -134,6 +134,7 @@ func TestAssetUploadValidation(t *testing.T) {
 		{"name=page.html", []byte("x"), http.StatusBadRequest, "unsupported asset type"},
 		{"name=../x.png", []byte("x"), http.StatusBadRequest, "start with a letter or digit"},
 		{"name=a.png&ttl_days=-1", []byte("x"), http.StatusBadRequest, "ttl_days"},
+		{"name=a.png&ttl_days=36501", []byte("x"), http.StatusBadRequest, "ttl_days"},
 		{"name=a.png", nil, http.StatusBadRequest, "asset is empty"},
 		{"name=a.png", bytes.Repeat([]byte("x"), asset.MaxBytes+1), http.StatusRequestEntityTooLarge, "exceeds maximum"},
 	} {

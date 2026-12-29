@@ -120,6 +120,7 @@ describe("asset lifecycle", () => {
       ["name=page.html", "x", 400, "unsupported asset type"],
       ["name=..%2Fx.png", "x", 400, "start with a letter or digit"],
       ["name=a.png&ttl_days=-1", "x", 400, "ttl_days"],
+      ["name=a.png&ttl_days=36501", "x", 400, "ttl_days"],
       ["name=a.png", "", 400, "asset is empty"],
       ["name=a.png", new Uint8Array(MAX_ASSET_BYTES + 1), 413, "exceeds maximum"],
     ];

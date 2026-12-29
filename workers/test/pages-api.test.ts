@@ -109,6 +109,15 @@ describe("handleCreate", () => {
     expect(body.expires_at).toBeUndefined();
   });
 
+  it("bounds ttl_days on create and update", async () => {
+    const body = { title: "x", html: validRawDocument(), raw: true };
+    expect((await handleCreate(db, publicUrl, req({ ...body, ttl_days: 36501 }))).status).toBe(400);
+    const created = await handleCreate(db, publicUrl, req({ ...body, ttl_days: 36500 }));
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    expect((await handleUpdate(db, publicUrl, id, req({ ttl_days: 36501 }))).status).toBe(400);
+  });
+
   it("sets an absolute expiry from ttl_days", async () => {
     const res = await handleCreate(db, publicUrl, req({ title: "x", html: validRawDocument(), raw: true, ttl_days: 7 }));
     const body = (await res.json()) as { expires_at?: string; created_at: string };

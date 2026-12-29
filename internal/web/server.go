@@ -272,6 +272,11 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.TTLDays > maxTTLDays {
+		s.writeErr(w, http.StatusBadRequest, ttlTooLong)
+		return
+	}
+
 	now := s.now().UTC()
 	p := &store.Page{
 		Title:     req.Title,
@@ -453,6 +458,10 @@ func (s *Server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 		p.HTML = *req.HTML
 		p.Raw = true
+	}
+	if req.TTLDays != nil && *req.TTLDays > maxTTLDays {
+		s.writeErr(w, http.StatusBadRequest, ttlTooLong)
+		return
 	}
 	now := s.now().UTC()
 	if req.TTLDays != nil {
@@ -697,6 +706,11 @@ func (s *Server) writeJSON(w http.ResponseWriter, status int, v any) {
 func (s *Server) writeErr(w http.ResponseWriter, status int, msg string) {
 	s.writeJSON(w, status, map[string]string{"error": msg})
 }
+
+// Longer lifetimes overflow time.Duration and store an expiry in the past.
+const maxTTLDays = 36500
+
+var ttlTooLong = fmt.Sprintf("ttl_days must be at most %d; use 0 to never expire", maxTTLDays)
 
 // ttlToExpiry converts a TTL in days to an absolute expiry, or nil if days <= 0.
 func ttlToExpiry(now time.Time, days int) *time.Time {

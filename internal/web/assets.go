@@ -54,6 +54,10 @@ func (s *Server) handleCreateAsset(w http.ResponseWriter, r *http.Request) {
 			s.writeErr(w, http.StatusBadRequest, "ttl_days must be a non-negative integer")
 			return
 		}
+		if ttlDays > maxTTLDays {
+			s.writeErr(w, http.StatusBadRequest, ttlTooLong)
+			return
+		}
 	}
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, asset.MaxBytes))
 	if err != nil {

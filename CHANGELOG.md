@@ -36,6 +36,9 @@
 - Go forwarded-IP trust now requires `WAYMARK_TRUST_FORWARDED_IP=true`.
   Railway detection no longer enables it automatically. Only valid `X-Real-IP`
   values are honored, and only behind a trusted proxy that overwrites them.
+- `ttl_days` is limited to 36,500 for pages and assets. Larger values could
+  store an expiry in the past.
+- Refreshing a managed skill stops if you edited it or added files.
 - CLI version output uses a release build stamp or the Go module version.
 
 ### Security

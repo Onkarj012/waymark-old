@@ -9,7 +9,7 @@ import { errJson, json } from "./http";
 import { newId } from "./id";
 import { nowIso } from "./store";
 import type { D1Like } from "./types";
-import { ttlToExpiry } from "./pages-api";
+import { MAX_TTL_DAYS, TTL_TOO_LONG, ttlToExpiry } from "./pages-api";
 
 /** Per-asset cap; leaves room for metadata inside D1's 2,000,000-byte row. */
 export const MAX_ASSET_BYTES = 1_500_000;
@@ -213,6 +213,7 @@ export async function handleCreateAsset(db: D1Like, publicUrl: string, request: 
   if (ttlRaw !== null && ttlRaw !== "") {
     ttlDays = /^\d+$/.test(ttlRaw) ? Number(ttlRaw) : -1;
     if (!Number.isSafeInteger(ttlDays) || ttlDays < 0) return errJson(400, "ttl_days must be a non-negative integer");
+    if (ttlDays > MAX_TTL_DAYS) return errJson(400, TTL_TOO_LONG);
   }
   let data: Uint8Array;
   try {
