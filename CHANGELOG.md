@@ -16,6 +16,10 @@
   retains source-symlink installation.
 - Free `workers.dev` configuration for two Workers sharing D1, and a Docker
   guide with a non-root Compose override, TLS proxy, and consistent backups.
+- `npm run configure` accepts `--pages-host` and `--control-host`. On a new
+  instance it sets up your own domain. On an existing one it changes only the
+  addresses, backs up both configs, and keeps old links redirecting. `--dry-run`
+  previews the change and `--json` prints it for agents.
 - A tag-triggered draft release pipeline for CLI archives on Linux, macOS, and
   Windows, amd64 and arm64, with bundled skill files, checksums, and provenance.
 

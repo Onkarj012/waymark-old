@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -87,5 +87,106 @@ describe("fork-safe configuration", () => {
     symlinkSync(target, join(directory, "wrangler.control.toml"));
     expect(configure(directory, ["--force"]).status).not.toBe(0);
     expect(readFileSync(target, "utf8")).toBe("original");
+  });
+});
+
+const read = (directory: string, role: string) => readFileSync(join(directory, `wrangler.${role}.toml`), "utf8");
+
+function run(directory: string, args: string[]) {
+  const result = spawnSync(process.execPath, [
+    resolve("scripts/configure.mjs"), "--output-dir", directory, "--json", ...args,
+  ], { encoding: "utf8" });
+  return { status: result.status, json: JSON.parse(result.stdout) };
+}
+
+const ownHosts = ["--pages-host", "pages.example.com", "--control-host", "control.example.com"];
+
+describe("custom domains", () => {
+  it("creates a new instance on its own domain", () => {
+    const directory = outputDirectory();
+    const { status, json } = run(directory, [
+      "--subdomain", "example-account", "--database-id", "00000000-0000-4000-8000-000000000001", ...ownHosts,
+    ]);
+    expect(status).toBe(0);
+    expect(json).toMatchObject({ mode: "create", pages_url: "https://pages.example.com", control_url: "https://control.example.com" });
+    expect(read(directory, "content")).toContain('[[routes]]\npattern = "pages.example.com"\ncustom_domain = true');
+    expect(read(directory, "control")).toContain('[[routes]]\npattern = "control.example.com"\ncustom_domain = true');
+  });
+
+  it("moves an existing instance, keeps owner edits, backs up, and redirects the old addresses", () => {
+    const directory = outputDirectory();
+    configure(directory);
+    const path = join(directory, "wrangler.control.toml");
+    writeFileSync(path, readFileSync(path, "utf8").replace('TTL_DAYS = "90"', 'TTL_DAYS = "30" # mine'));
+    const before = read(directory, "control");
+
+    const { status, json } = run(directory, ownHosts);
+    expect(status).toBe(0);
+    const control = read(directory, "control");
+    expect(control).toContain('TTL_DAYS = "30" # mine');
+    expect(control).toContain('WAYMARK_LEGACY_HOSTS = "waymark-control.example-account.workers.dev"');
+    expect(control).toContain("workers_dev = true");
+    expect(read(directory, "content")).toContain('WAYMARK_LEGACY_HOSTS = "waymark-content.example-account.workers.dev"');
+    expect(readFileSync(json.files[0].backup, "utf8")).toBe(before);
+    expect(json.redirects).toContainEqual({
+      from: "https://waymark-content.example-account.workers.dev", to: "https://pages.example.com",
+    });
+    expect(json.next.at(-1)).toBe("waymark login --server https://pages.example.com");
+  });
+
+  it("keeps every earlier address working across a second move and a move back", () => {
+    const directory = outputDirectory();
+    configure(directory);
+    run(directory, ownHosts);
+    run(directory, ["--pages-host", "p.example.org"]);
+    let content = read(directory, "content");
+    expect(content).toContain('WAYMARK_LEGACY_HOSTS = "waymark-content.example-account.workers.dev,pages.example.com"');
+    expect(content).toContain('pattern = "pages.example.com"');
+    expect(content).toContain('pattern = "p.example.org"');
+    expect(read(directory, "control")).toContain('CONTROL_BASE_URL = "https://control.example.com"');
+
+    run(directory, ["--pages-host", "waymark-content.example-account.workers.dev"]);
+    content = read(directory, "content");
+    expect(content).toContain('WAYMARK_LEGACY_HOSTS = "pages.example.com,p.example.org"');
+    expect(content.match(/\[\[routes\]\]/g)).toHaveLength(2);
+  });
+
+  it("writes nothing on a dry run or when the addresses are already set", () => {
+    const directory = outputDirectory();
+    configure(directory);
+    const before = read(directory, "content");
+    expect(run(directory, [...ownHosts, "--dry-run"]).json).toMatchObject({ dry_run: true, changed: true });
+    expect(read(directory, "content")).toBe(before);
+    run(directory, ownHosts);
+    const files = readdirSync(directory).length;
+    expect(run(directory, ownHosts).json).toMatchObject({ changed: false, next: [] });
+    expect(readdirSync(directory)).toHaveLength(files);
+  });
+
+  it.each([
+    ["a URL", ["--pages-host", "https://pages.example.com"]],
+    ["one host for both", ["--pages-host", "same.example.com", "--control-host", "same.example.com"]],
+    ["the other Worker's address", ["--pages-host", "waymark-control.example-account.workers.dev", "--control-host", "c.example.com"]],
+    ["another Worker's free address", ["--pages-host", "other.example-account.workers.dev"]],
+  ])("rejects %s without touching the configs", (_, args) => {
+    const directory = outputDirectory();
+    configure(directory);
+    const before = read(directory, "content");
+    const { status, json } = run(directory, args);
+    expect(status).toBe(1);
+    expect(json.ok).toBe(false);
+    expect(read(directory, "content")).toBe(before);
+    expect(readdirSync(directory)).toHaveLength(2);
+  });
+
+  it("leaves configs it cannot edit safely alone", () => {
+    const directory = outputDirectory();
+    configure(directory);
+    const path = join(directory, "wrangler.content.toml");
+    writeFileSync(path, `${readFileSync(path, "utf8")}\n[env.staging.vars]\nPUBLIC_BASE_URL = "https://staging.example.com"\n`);
+    const { status, json } = run(directory, ownHosts);
+    expect(status).toBe(1);
+    expect(json.error).toContain("by hand");
+    expect(readdirSync(directory)).toHaveLength(2);
   });
 });

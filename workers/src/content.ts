@@ -33,7 +33,11 @@ export default {
 
     const host = request.headers.get("Host") ?? "";
     if (config.legacyHosts.includes(host.toLowerCase())) {
-      return Response.redirect(`${config.publicUrl}${pathname}${url.search}`, 308);
+      const headers = new Headers({ Location: `${config.publicUrl}${pathname}${url.search}` });
+      // Browsers apply CORS to the redirect too, so pages that fetch data or
+      // fonts from an asset's old address need this header here as well.
+      if (pathname.startsWith("/a/")) headers.set("Access-Control-Allow-Origin", "*");
+      return new Response(null, { status: 308, headers });
     }
     const hostMatches = host.toLowerCase() === config.publicHost.toLowerCase();
     if (pathname !== "/healthz" && (!hostMatches || !publicRouteAllowed(pathname))) {
