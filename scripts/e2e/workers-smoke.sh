@@ -27,6 +27,8 @@ npx wrangler d1 migrations apply waymark --local --persist-to "$R/d1state" -c wr
 VARS=(--var "PUBLIC_BASE_URL:$P" --var "CONTROL_BASE_URL:$C")
 npx wrangler dev -c wrangler.content.toml --ip 127.0.0.1 --port $PP --inspector-port 18611 --persist-to "$R/d1state" "${VARS[@]}" > $R/wd-content.log 2>&1 &
 CPID=$!
+# Starting both at once can fail with SQLITE_BUSY on the shared local D1.
+curl -s "${RES[@]}" -o /dev/null --retry 60 --retry-delay 1 --retry-connrefused --max-time 60 $P/healthz
 npx wrangler dev -c wrangler.control.toml --ip 127.0.0.1 --port $CP --inspector-port 18612 --persist-to "$R/d1state" --test-scheduled "${VARS[@]}" > $R/wd-control.log 2>&1 &
 KPID=$!
 echo "$CPID $KPID" > $R/wd.pids

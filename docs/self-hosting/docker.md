@@ -1,4 +1,6 @@
-# Self-host with Docker and Caddy
+# Run with Docker
+
+Run Waymark on your own server, with Caddy handling HTTPS.
 
 This setup was tested on December 29, 2026 with Docker 29 on a local machine:
 the image build, the Compose file as UID 10001, TLS through Caddy's local
@@ -12,16 +14,24 @@ You need Docker Compose, two DNS names pointing to your host, and inbound ports
 
 ## Build and prepare storage
 
-From the repository at `v0.4.0`:
-
 ```bash
+git clone https://github.com/Onkarj012/Waymark.git
+cd Waymark
+git switch --detach v0.4.0
 docker build -t waymark:v0.4.0 .
-mkdir -p data
+
+mkdir ../waymark-server
+cd ../waymark-server
+mkdir data
 chmod 700 data
 sudo chown 10001:10001 data
 ```
 
-Create `.env` outside the checkout, mode `0600`, with
+The new `waymark-server` folder holds your settings and data, away from the
+code. Create the next three files there, and run every `docker compose` command
+from it.
+
+Create `.env`, mode `0600`, with
 `WAYMARK_ADMIN_PASSCODE` set to a unique secret from your password manager.
 Never commit it or print it in logs.
 
@@ -98,6 +108,10 @@ Both health checks must return 200. The two wrong-origin requests must return
 421. Approve the device through the control-origin browser UI. Publish an
 approved one-day smoke page and confirm it opens on the content origin.
 
+Next, [let other people join](../join.md) or read how to
+[look after your instance](../operations.md). To change the names later, see
+[Change your domain with Docker](../domains.md#change-your-domain-with-docker).
+
 ## Back up and restore SQLite
 
 Pause publishing jobs and stop Waymark to make a consistent backup of the
@@ -123,11 +137,23 @@ backup into its empty data directory, preserve UID 10001 ownership and mode,
 and restart. Check that existing pages, assets, and device tokens still work.
 Do not copy only `waymark.db` while a running server is writing to it.
 
+After a restore, revoke again any device you had removed since the backup. See
+[Restore](../operations.md#restore).
+
 ## Upgrade
 
 1. Pause writers, stop Waymark, and back up the complete data directory.
-2. Build the new tagged server image. Update the Compose image and start it.
-   The Go server migrates SQLite on startup.
+2. Build the new version from the `Waymark` checkout:
+
+   ```bash
+   git fetch --tags
+   git switch --detach v0.4.0
+   docker build -t waymark:v0.4.0 .
+   ```
+
+   Set the same version in `image:` in `compose.yaml`, then run
+   `docker compose up -d` from `waymark-server`. The server updates its
+   database when it starts.
 3. Verify health, discovery, existing pages, and an approved asset upload.
 4. Upgrade the CLI, then run `waymark skill install --client claude` or
    `waymark skill install --client codex` again.

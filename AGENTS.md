@@ -75,6 +75,8 @@ HTML converts it atomically to raw.
 | `.skills/waymark/SKILL.md` | how the agent uses the tool (source of truth) |
 | `.skills/waymark/references/report-kinds.md` | pinned, verified recipes per report kind (charts, maps, 3D, slides, …) |
 | `.claude/skills/waymark` | symlink → `../../.skills/waymark` so Claude Code loads the skill in-repo |
+| `docs/` | user guides, one per reader: `join.md`, `self-hosting/`, `domains.md`, `operations.md`, `troubleshooting.md`. `agent-setup.md` only points to them, so change a step in its guide |
+| `scripts/e2e/` | end-to-end scripts for throwaway local instances |
 | `Dockerfile` | container build (self-host anywhere that runs a container) |
 | `workers/` | Cloudflare Workers + D1 port of the server (TypeScript); a from-scratch, drop-in replacement the `waymark` CLI also talks to unchanged — see `workers/` and [`docs/self-hosting/cloudflare-workers.md`](docs/self-hosting/cloudflare-workers.md) |
 

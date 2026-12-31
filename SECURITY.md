@@ -46,7 +46,7 @@ attribute, exact control-origin validation and CSRF tokens on admin posts,
 and host gating. Never merge these hosts behind one public origin or forward
 control credentials to the content Worker.
 
-See the [Workers setup guide](docs/self-hosting/cloudflare-workers.md#6-understand-the-free-hostnames-and-security-boundary)
+See the [Workers setup guide](docs/self-hosting/cloudflare-workers.md#address-security)
 for the free hostname model, quota limits, and Cloudflare's production guidance.
 
 ## Deployment
@@ -56,6 +56,7 @@ for the free hostname model, quota limits, and Cloudflare's production guidance.
 - Set distinct HTTPS `PUBLIC_BASE_URL` and `CONTROL_BASE_URL` origins.
 - For Go, back up the complete SQLite volume consistently, including WAL state.
   For Workers, back up the shared D1 database and check Time Travel retention.
+  After any restore, revoke again the devices you had removed.
 - Keep real `workers/wrangler.control.toml` and `workers/wrangler.content.toml`
   configs ignored and local. Share only sanitized `.example.toml` templates.
   Preserve existing configs before upgrades; do not overwrite custom routes or

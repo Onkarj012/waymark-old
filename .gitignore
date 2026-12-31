@@ -32,4 +32,5 @@ workers/src/theme.generated.ts
 /workers/wrangler.content.toml
 /workers/wrangler.*.toml.backup-*
 /workers/.dev.vars*
+/workers/*.sql
 /workers/.env*
