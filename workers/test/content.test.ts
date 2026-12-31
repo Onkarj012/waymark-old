@@ -41,6 +41,13 @@ describe("legacy host redirect", () => {
     expect(res.headers.get("Location")).toBe(`http://${PUBLIC_HOST}/p/abc123?x=1`);
   });
 
+  it("lets a page load data from an asset's old address after a domain move", async () => {
+    const legacyEnv = { ...env, WAYMARK_LEGACY_HOSTS: "old-pages.localhost" };
+    const res = await contentWorker.fetch(request("old-pages.localhost", "/a/abc123/data.json"), legacyEnv);
+    expect(res.status).toBe(308);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+  });
+
   it("still 421s unknown hosts that are not in the legacy list", async () => {
     const legacyEnv = { ...env, WAYMARK_LEGACY_HOSTS: "old-pages.localhost" };
     const res = await contentWorker.fetch(request("evil.localhost", "/p/abc123"), legacyEnv);
