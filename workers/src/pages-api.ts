@@ -60,6 +60,10 @@ function nextUpdatedAt(now: string, current: string): string {
   return new Date(Date.parse(current) + 1).toISOString();
 }
 
+/** Matches maxTTLDays in server.go. */
+export const MAX_TTL_DAYS = 36_500;
+export const TTL_TOO_LONG = `ttl_days must be at most ${MAX_TTL_DAYS}; use 0 to never expire`;
+
 /** ttlToExpiry: converts a TTL in days to an absolute ISO expiry, or null if
  * days <= 0 (never expires). Mirrors ttlToExpiry() in server.go. */
 export function ttlToExpiry(now: string, days: number | undefined): string | null {
@@ -126,6 +130,8 @@ export async function handleCreate(db: D1Like, publicUrl: string, request: Reque
   if (data.raw !== true) return errJson(400, "raw:true is required");
   const invalid = validateRawDocument(html);
   if (invalid) return errJson(400, "invalid raw HTML: " + invalid);
+
+  if (typeof data.ttl_days === "number" && data.ttl_days > MAX_TTL_DAYS) return errJson(400, TTL_TOO_LONG);
 
   const now = nowIso();
   const page: Page = {
@@ -301,6 +307,7 @@ export async function handleUpdate(
     page.html = h;
     page.raw = true;
   }
+  if (isSet(data, "ttl_days") && (data.ttl_days as number) > MAX_TTL_DAYS) return errJson(400, TTL_TOO_LONG);
   const now = nextUpdatedAt(nowIso(), page.updatedAt);
   if (isSet(data, "ttl_days")) {
     page.expiresAt = ttlToExpiry(now, data.ttl_days as number);

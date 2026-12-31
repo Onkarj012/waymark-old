@@ -160,6 +160,25 @@ func TestSourceDestinationRejectsTraversalAndSymlinks(t *testing.T) {
 	}
 }
 
+func TestSourceDestinationFollowsSystemRootSymlink(t *testing.T) {
+	for _, directory := range []string{"/tmp", "/var", "/bin"} {
+		info, err := os.Lstat(directory)
+		if err != nil || info.Mode()&os.ModeSymlink == 0 {
+			continue
+		}
+		root, name, err := sourceDestination(directory + "/report.html")
+		if err != nil {
+			t.Fatalf("rejected system directory %q: %v", directory, err)
+		}
+		root.Close()
+		if name != "report.html" {
+			t.Fatalf("name = %q", name)
+		}
+		return
+	}
+	t.Skip("no symlinked directory under /")
+}
+
 func TestInstallSourceNeverClobbersSidecar(t *testing.T) {
 	directory := t.TempDir()
 	root, err := os.OpenRoot(directory)

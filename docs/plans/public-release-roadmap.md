@@ -2,6 +2,7 @@
 
 - Status: proposed implementation roadmap, not implemented features
 - Updated: November 9, 2026
+- After the release: [after v0.4.0](after-v0.4.0.md) replaces the order of R5 to R9
 - Baseline: `main` at `1bee8a944de4b81e3447d94ebd8c5f8d2ab171f8`
 - Target: a useful single-owner, self-hosted public release
 

@@ -20,9 +20,10 @@ Source: `cmd/server/main.go`.
 | `PUBLIC_BASE_URL` | **Required** | none | env | Origin that serves published pages, e.g. `https://pages.example.com`. Must differ from `CONTROL_BASE_URL` (enforced at startup). |
 | `CONTROL_BASE_URL` | **Required** | none | env | Origin that serves the API and admin UI, e.g. `https://control.example.com`. Must differ from `PUBLIC_BASE_URL`. |
 | `WAYMARK_TOKEN_TTL_DAYS` | Optional | `90` | env | Device API token lifetime in days. Must parse as an integer in `1..365` or the server exits at startup. |
+| `WAYMARK_TRUST_FORWARDED_IP` | Optional | `"false"` | env | Only the literal string `"true"` enables trusting a valid `X-Real-IP` for rate-limit keying. Set it only when a trusted reverse proxy overwrites that header with the genuine client address; otherwise the server uses the TCP peer address. |
 | `DB_PATH` | Optional | `./waymark.db` | env | Path to the SQLite database file (pure-Go SQLite, no CGo). On Railway or similar, point this at a mounted persistent volume. |
 | `PORT` | Optional | `8080` | env | TCP port the HTTP server listens on. |
-| `RAILWAY_ENVIRONMENT_ID` | Optional | unset | env | Not a config value you set intentionally — Railway injects it automatically. Its mere *presence* (non-empty) flips `TrustForwardedIP` to `true`, so the server trusts `X-Forwarded-For`/`X-Real-IP` for rate-limit keying instead of the raw TCP peer address. Leave unset on a bare VM/container with no trusted reverse proxy in front. |
+| `RAILWAY_ENVIRONMENT_ID` | Optional | unset | env | Injected by Railway. It does not change forwarded-IP trust; use `WAYMARK_TRUST_FORWARDED_IP` to opt in. |
 
 ## Cloudflare Workers — control worker
 
@@ -35,7 +36,7 @@ Config file: `workers/wrangler.control.toml`.
 | `PUBLIC_BASE_URL` | **Required** | none | `[vars]` in `wrangler.control.toml` | Must match the content worker's `PUBLIC_BASE_URL` and differ from `CONTROL_BASE_URL`. |
 | `CONTROL_BASE_URL` | **Required** | none | `[vars]` in `wrangler.control.toml` | Must match the content worker's `CONTROL_BASE_URL` and differ from `PUBLIC_BASE_URL`. |
 | `WAYMARK_TOKEN_TTL_DAYS` | Optional | `90` | `[vars]` in `wrangler.control.toml` | String in the TOML (e.g. `"90"`); parsed to an integer and validated to `1..365`. |
-| `WAYMARK_TRUST_FORWARDED_IP` | Optional | `"false"` | `[vars]` in `wrangler.control.toml` | Only the literal string `"true"` enables it. Set `"true"` only if you run something in front of Cloudflare that overwrites the true client IP; that upstream must set `X-Real-IP` to the genuine client address. Unlike the Go server's `RAILWAY_ENVIRONMENT_ID` auto-detection, this is an explicit opt-in var on Workers. |
+| `WAYMARK_TRUST_FORWARDED_IP` | Optional | `"false"` | `[vars]` in `wrangler.control.toml` | Only the literal string `"true"` enables it. Set `"true"` only if you run something in front of Cloudflare that overwrites the true client IP; that upstream must set `X-Real-IP` to the genuine client address. |
 | `WAYMARK_LEGACY_HOSTS` | Optional | none | `[vars]` in `wrangler.control.toml` | Comma-separated bare hostnames this worker used to live on (e.g. its `*.workers.dev` host after moving to a custom domain). Requests on a legacy host get a 308 redirect to `CONTROL_BASE_URL` with the path and query preserved. Entries must not be URLs and must not equal either canonical host. Workers-only — the Go server has no equivalent. |
 | `DB` (D1 binding) | **Required** | none | `[[d1_databases]]` block, `database_id` field | Both workers must bind the **same** D1 database. See "Create the D1 database" below. |
 
@@ -112,8 +113,8 @@ npx wrangler secret delete WAYMARK_ADMIN_PASSCODE -c wrangler.control.toml
 ### Set the non-secret `[vars]`
 
 Edit the `[vars]` block directly in `wrangler.control.toml` and
-`wrangler.content.toml` (plain TOML, safe to commit since they hold no
-secrets):
+`wrangler.content.toml`. Both files are gitignored. Keep them local, because
+they name your account and database:
 
 ```toml
 [vars]
@@ -137,7 +138,7 @@ file.
 ## Summary counts
 
 - Go server: 7 variables (3 required, 4 optional).
-- Control worker: 6 variables/bindings (4 required — including the D1
-  binding and the `WAYMARK_ADMIN_PASSCODE` secret — 2 optional).
-- Content worker: 3 variables/bindings (all required).
+- Control worker: 7 variables/bindings (4 required — including the D1
+  binding and the `WAYMARK_ADMIN_PASSCODE` secret — 3 optional).
+- Content worker: 4 variables/bindings (3 required, 1 optional).
 - CLI: 4 variables (all optional; all have config-file or flag fallbacks).

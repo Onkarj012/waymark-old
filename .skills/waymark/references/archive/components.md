@@ -8,8 +8,7 @@ Use this reference when composing themed HTML. Components are an optional
 vocabulary, not a page template: choose the smallest structure that improves
 comprehension. Semantic source order, visible labels, and textual equivalents
 carry meaning without layout or color. For visual-plan root, profile, paths,
-metadata, and body safety, read the
-[planning artifact contract](../../planning/references/artifact-contract.md).
+metadata, and body safety, read the planning skill's artifact contract.
 
 Themed pages contain body HTML only. Per-plan scripts and styles stay outside
 the component grammar; use the documented classes and structures.
