@@ -20,9 +20,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Verify tagged commit and Go version
-        run: |
-          test "$(git rev-parse 'HEAD^{commit}')" = "$(git rev-parse "${GITHUB_REF}^{commit}")"
+      - name: Verify the tag
+        run: bash scripts/check-release-tag.sh "$GITHUB_REF_NAME"
       - name: Check formatting
         run: test -z "$(gofmt -l cmd internal theme)"
       - name: Test Go packages
@@ -116,7 +115,8 @@ jobs:
 
           Download the archive for your OS and architecture, then verify it with `sha256sum --ignore-missing -c SHA256SUMS`. Verify provenance with `gh attestation verify <archive> -R Onkarj012/Waymark`.
 
-          See the repository CHANGELOG for release details.
+          [What changed and how to upgrade](https://github.com/Onkarj012/Waymark/blob/TAG/CHANGELOG.md)
           EOF
+          sed -i "s#/blob/TAG/#/blob/$GITHUB_REF_NAME/#" "$RUNNER_TEMP/release-notes.md"
           gh release create "$GITHUB_REF_NAME" dist/waymark_* dist/SHA256SUMS \
-            --draft --title "Waymark ${GITHUB_REF_NAME}" --notes-file "$RUNNER_TEMP/release-notes.md"
+            --draft --title "Waymark ${GITHUB_REF_NAME}" --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes

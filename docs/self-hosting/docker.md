@@ -1,4 +1,6 @@
-# Self-host with Docker and Caddy
+# Run with Docker
+
+Run Waymark on your own server, with Caddy handling HTTPS.
 
 This setup was tested on December 29, 2026 with Docker 29 on a local machine:
 the image build, the Compose file as UID 10001, TLS through Caddy's local
@@ -12,9 +14,10 @@ You need Docker Compose, two DNS names pointing to your host, and inbound ports
 
 ## Build and prepare storage
 
-From the repository at `v0.4.0`:
-
 ```bash
+git clone https://github.com/Onkarj012/Waymark.git
+cd Waymark
+git switch --detach v0.4.0
 docker build -t waymark:v0.4.0 .
 mkdir -p data
 chmod 700 data
@@ -97,6 +100,10 @@ waymark doctor
 Both health checks must return 200. The two wrong-origin requests must return
 421. Approve the device through the control-origin browser UI. Publish an
 approved one-day smoke page and confirm it opens on the content origin.
+
+Next, [let other people join](../join.md) or read how to
+[look after your instance](../operations.md). To change the names later, see
+[Change your domain with Docker](../domains.md#change-your-domain-with-docker).
 
 ## Back up and restore SQLite
 

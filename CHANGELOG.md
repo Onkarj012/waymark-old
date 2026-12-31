@@ -20,6 +20,8 @@
   instance it sets up your own domain. On an existing one it changes only the
   addresses, backs up both configs, and keeps old links redirecting. `--dry-run`
   previews the change and `--json` prints it for agents.
+- Guides for joining an instance, domains, looking after an instance, and fixing
+  problems, plus a roadmap, a code of conduct, and issue and PR templates.
 - A tag-triggered draft release pipeline for CLI archives on Linux, macOS, and
   Windows, amd64 and arm64, with bundled skill files, checksums, and provenance.
 
@@ -88,4 +90,4 @@ backup for rollback; the additive assets table can remain with old code.
   Public DNS and Let's Encrypt certificates were not tested.
 - Live Cloudflare deployment, native agent skill discovery, link unfurls,
   downloaded release checksums, and published provenance require owner checks
-  after deployment and tagging. No deployment or tag is part of this PR.
+  after deployment and tagging.

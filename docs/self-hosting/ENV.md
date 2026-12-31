@@ -1,4 +1,4 @@
-# Environment Variables & Secrets Reference
+# Settings reference
 
 Complete reference for every environment variable, secret, and binding read
 by Waymark, across all four runtime surfaces: the Go server, the Cloudflare
@@ -37,8 +37,8 @@ Config file: `workers/wrangler.control.toml`.
 | `CONTROL_BASE_URL` | **Required** | none | `[vars]` in `wrangler.control.toml` | Must match the content worker's `CONTROL_BASE_URL` and differ from `PUBLIC_BASE_URL`. |
 | `WAYMARK_TOKEN_TTL_DAYS` | Optional | `90` | `[vars]` in `wrangler.control.toml` | String in the TOML (e.g. `"90"`); parsed to an integer and validated to `1..365`. |
 | `WAYMARK_TRUST_FORWARDED_IP` | Optional | `"false"` | `[vars]` in `wrangler.control.toml` | Only the literal string `"true"` enables it. Set `"true"` only if you run something in front of Cloudflare that overwrites the true client IP; that upstream must set `X-Real-IP` to the genuine client address. |
-| `WAYMARK_LEGACY_HOSTS` | Optional | none | `[vars]` in `wrangler.control.toml` | Comma-separated bare hostnames this worker used to live on (e.g. its `*.workers.dev` host after moving to a custom domain). Requests on a legacy host get a 308 redirect to `CONTROL_BASE_URL` with the path and query preserved. Entries must not be URLs and must not equal either canonical host. Workers-only — the Go server has no equivalent. |
-| `DB` (D1 binding) | **Required** | none | `[[d1_databases]]` block, `database_id` field | Both workers must bind the **same** D1 database. See "Create the D1 database" below. |
+| `WAYMARK_LEGACY_HOSTS` | Optional | none | `[vars]` in `wrangler.control.toml` | Written for you by `npm run configure` when you [change your domain](../domains.md). Comma-separated bare hostnames this worker used to live on (e.g. its `*.workers.dev` host after moving to a custom domain). Requests on a legacy host get a 308 redirect to `CONTROL_BASE_URL` with the path and query preserved. Entries must not be URLs and must not equal either canonical host. Workers-only — the Go server has no equivalent. |
+| `DB` (D1 binding) | **Required** | none | `[[d1_databases]]` block, `database_id` field | Both workers must bind the **same** D1 database. See the [Cloudflare guide](cloudflare-workers.md#2-create-the-database). |
 
 ## Cloudflare Workers — content worker
 
@@ -68,77 +68,3 @@ Source: `cmd/waymark/config.go`, `cmd/waymark/device_login.go`.
 | `WAYMARK_TOKEN` | Optional | none — falls back to the device token saved by `waymark login` | env | Overrides the saved device API token. Precedence: `WAYMARK_TOKEN` env > saved config. |
 | `WAYMARK_CONFIG_DIR` | Optional | `$XDG_CONFIG_HOME/waymark`, else `~/.config/waymark` | env | Directory holding `config.json` (server URL + device token, written with `0600`/`0700` permissions). |
 | `XDG_CONFIG_HOME` | Optional | unset | env | Standard XDG base-directory var. Only consulted if `WAYMARK_CONFIG_DIR` is unset. |
-
-## Setting Cloudflare Workers secrets and D1 bindings
-
-Run these from the `workers/` directory.
-
-### Create the D1 database (one-time)
-
-```bash
-npx wrangler d1 create waymark
-```
-
-Copy the printed `database_id` into the `[[d1_databases]]` block's
-`database_id` field in **both** `wrangler.control.toml` and
-`wrangler.content.toml` — both workers must bind the identical database.
-
-### Apply migrations
-
-```bash
-npm run d1:migrate:local    # local dev (miniflare/wrangler dev simulator)
-npm run d1:migrate:remote   # production D1
-```
-
-### Set the admin passcode secret (control worker only)
-
-```bash
-npx wrangler secret put WAYMARK_ADMIN_PASSCODE -c wrangler.control.toml
-```
-
-Generate a high-entropy value first and paste it at the prompt — never as a
-CLI argument, never committed, never in `[vars]`:
-
-```bash
-openssl rand -base64 48
-```
-
-To list, or later delete, a secret:
-
-```bash
-npx wrangler secret list -c wrangler.control.toml
-npx wrangler secret delete WAYMARK_ADMIN_PASSCODE -c wrangler.control.toml
-```
-
-### Set the non-secret `[vars]`
-
-Edit the `[vars]` block directly in `wrangler.control.toml` and
-`wrangler.content.toml`. Both files are gitignored. Keep them local, because
-they name your account and database:
-
-```toml
-[vars]
-PUBLIC_BASE_URL = "https://pages.example.com"
-CONTROL_BASE_URL = "https://control.example.com"
-WAYMARK_TOKEN_TTL_DAYS = "90"            # control worker only
-WAYMARK_TRUST_FORWARDED_IP = "false"     # control worker only
-```
-
-### Deploy
-
-```bash
-npm run deploy:control
-npm run deploy:content
-```
-
-Each `deploy:*` script re-embeds `theme/theme.css` first
-(`npm run generate:theme`) so the deployed CSS never drifts from the source
-file.
-
-## Summary counts
-
-- Go server: 7 variables (3 required, 4 optional).
-- Control worker: 7 variables/bindings (4 required — including the D1
-  binding and the `WAYMARK_ADMIN_PASSCODE` secret — 3 optional).
-- Content worker: 4 variables/bindings (3 required, 1 optional).
-- CLI: 4 variables (all optional; all have config-file or flag fallbacks).

@@ -1,8 +1,9 @@
-# Release gate harness (local only)
+# End-to-end scripts
 
-Reference scripts used for the 2026-11-13 release-gate run recorded in
-[`../v0.4.0-release-plan.md`](../v0.4.0-release-plan.md). They run only
-against throwaway loopback instances. They never touch a real deployment.
+Run these before a release. They use only throwaway instances on your own
+machine and never touch a real deployment. They need Bash, `jq`, and GNU `stat`
+and `timeout`, so on macOS they need GNU coreutils. Read the output: a script
+prints `FAIL` for a failed check but may still exit with status 0.
 
 Layout assumed: scratch root `/tmp/wm-release`, binaries in
 `/tmp/wm-release/bin` (`server`, `waymark`, and for `compat.sh`
