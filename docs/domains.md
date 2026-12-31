@@ -68,7 +68,8 @@ Run these from `workers/`, in the checkout you deploy from.
 
 4. Open an old link. It should land on the new address.
 5. If the control address changed, sign in again on every computer. Saved
-   access only works with the address it was made for:
+   access only works with the address it was made for, and the CLI doesn't
+   follow redirects. Send the new address to anyone who uses the instance:
 
    ```bash
    waymark login --server https://pages.example.com
@@ -95,8 +96,11 @@ This works while both of these stay true:
 
 Run the command again with the old names. For the free addresses, those are
 `waymark-content.my-account.workers.dev` and
-`waymark-control.my-account.workers.dev`. Or restore the backup files and
-deploy again.
+`waymark-control.my-account.workers.dev`. Then deploy again. Links shared
+since the move will redirect too.
+
+Restore the backup files only if you haven't deployed the change yet. They
+don't know about the new address, so links that use it would stop working.
 
 ## Change your domain with Docker
 

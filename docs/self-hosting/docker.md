@@ -19,12 +19,19 @@ git clone https://github.com/Onkarj012/Waymark.git
 cd Waymark
 git switch --detach v0.4.0
 docker build -t waymark:v0.4.0 .
-mkdir -p data
+
+mkdir ../waymark-server
+cd ../waymark-server
+mkdir data
 chmod 700 data
 sudo chown 10001:10001 data
 ```
 
-Create `.env` outside the checkout, mode `0600`, with
+The new `waymark-server` folder holds your settings and data, away from the
+code. Create the next three files there, and run every `docker compose` command
+from it.
+
+Create `.env`, mode `0600`, with
 `WAYMARK_ADMIN_PASSCODE` set to a unique secret from your password manager.
 Never commit it or print it in logs.
 
@@ -130,11 +137,23 @@ backup into its empty data directory, preserve UID 10001 ownership and mode,
 and restart. Check that existing pages, assets, and device tokens still work.
 Do not copy only `waymark.db` while a running server is writing to it.
 
+After a restore, revoke again any device you had removed since the backup. See
+[Restore](../operations.md#restore).
+
 ## Upgrade
 
 1. Pause writers, stop Waymark, and back up the complete data directory.
-2. Build the new tagged server image. Update the Compose image and start it.
-   The Go server migrates SQLite on startup.
+2. Build the new version from the `Waymark` checkout:
+
+   ```bash
+   git fetch --tags
+   git switch --detach v0.4.0
+   docker build -t waymark:v0.4.0 .
+   ```
+
+   Set the same version in `image:` in `compose.yaml`, then run
+   `docker compose up -d` from `waymark-server`. The server updates its
+   database when it starts.
 3. Verify health, discovery, existing pages, and an approved asset upload.
 4. Upgrade the CLI, then run `waymark skill install --client claude` or
    `waymark skill install --client codex` again.

@@ -26,7 +26,9 @@ running `configure`. Default to the free addresses.
   `wrangler secret put` prompt and in the browser. Never ask for it, and never
   run the command that generates it, because its output would reach you.
 - **Browser approvals**, both `wrangler login` and `waymark login`. Give the
-  owner the link and wait.
+  owner the link and wait. Both commands print a link and then keep running, so
+  start them in the background, read the link from the output, and leave them
+  running until the owner approves.
 - **Permission.** Get a yes before you create Cloudflare resources, deploy,
   change a domain, or publish a page.
 

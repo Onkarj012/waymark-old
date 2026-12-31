@@ -59,7 +59,7 @@ Other everyday commands, with flags always before the page ID:
 | Command | What it does |
 |---|---|
 | `waymark list` | Lists pages |
-| `waymark update PAGE_ID report.html` | Replaces a page and keeps its link |
+| `waymark update PAGE_ID report.html` | Replaces a page and keeps its link. Add [`--if-updated-at`](docs/troubleshooting.md#publishing) to avoid overwriting someone else's change |
 | `waymark pull --output report.html PAGE_ID` | Downloads a page's HTML |
 | `waymark delete PAGE_ID` | Deletes a page |
 | `waymark doctor` | Checks your setup and says what to fix |

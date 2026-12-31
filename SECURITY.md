@@ -56,6 +56,7 @@ for the free hostname model, quota limits, and Cloudflare's production guidance.
 - Set distinct HTTPS `PUBLIC_BASE_URL` and `CONTROL_BASE_URL` origins.
 - For Go, back up the complete SQLite volume consistently, including WAL state.
   For Workers, back up the shared D1 database and check Time Travel retention.
+  After any restore, revoke again the devices you had removed.
 - Keep real `workers/wrangler.control.toml` and `workers/wrangler.content.toml`
   configs ignored and local. Share only sanitized `.example.toml` templates.
   Preserve existing configs before upgrades; do not overwrite custom routes or

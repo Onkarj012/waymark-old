@@ -52,11 +52,22 @@ file. Move that folder elsewhere, then run it again.
 **Cloudflare:**
 
 ```bash
-npx wrangler d1 export waymark --remote --output backup.sql -c wrangler.control.toml
+npx wrangler d1 export waymark --remote --output ~/waymark-backup.sql -c wrangler.control.toml
 ```
 
 This holds every page and file. Treat it as private. Cloudflare also keeps its
 own history of the database, for 7 days on the free plan and 30 on paid plans.
+
+**Know the limit of this file.** Cloudflare refuses to import a page or file
+larger than about 100 KB from it, so you can't rely on it to rebuild an
+instance. You can still get everything out with SQLite:
+
+```bash
+sqlite3 ~/waymark-copy.db < ~/waymark-backup.sql
+sqlite3 ~/waymark-copy.db "SELECT html FROM pages WHERE id = 'PAGE_ID'" > page.html
+```
+
+Keep the original HTML of any page you can't afford to lose.
 
 **Docker:** follow [the Docker backup steps](self-hosting/docker.md#back-up-and-restore-sqlite).
 
@@ -72,6 +83,10 @@ npx wrangler d1 time-travel restore waymark --timestamp=2026-12-29T09:00:00Z -c 
 This replaces the whole database, so anything published after that moment is
 lost. Export a backup first.
 
+**After any restore, on Cloudflare or Docker,** open `/admin/tokens` and revoke
+again every device you had removed since that moment. A restore brings them
+back with working access. It also brings back deleted pages.
+
 Waymark keeps no history of a page. To undo one bad update without a restore,
 publish your own copy of the file again.
 
@@ -79,8 +94,13 @@ publish your own copy of the file again.
 
 1. Open `/admin/tokens` on your control address and sign in.
 2. Find the computer by name and choose **Revoke**. It loses access at once.
-3. Run `waymark list` from another computer and look for pages you don't
-   recognise.
+3. From another computer, look for anything created or changed that you don't
+   recognise. In the first list, check `updated_at` as well as the titles:
+
+   ```bash
+   waymark list --limit 0 --json
+   waymark asset list --limit 0
+   ```
 
 If the passcode was saved on that computer, change it too.
 
@@ -108,6 +128,7 @@ delete them. Waymark doesn't record which device published a page.
 ## Shut it down
 
 Every shared link stops working, and this can't be undone. Export a backup
-first. On Cloudflare, delete the `waymark-content` and `waymark-control` Workers
+first, and check that you can open pages from it as shown in
+[Back up](#back-up). On Cloudflare, delete the `waymark-content` and `waymark-control` Workers
 and then the `waymark` database in the dashboard. With Docker, stop the
 containers and delete the data folder.

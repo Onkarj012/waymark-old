@@ -16,6 +16,10 @@ The folder holding the CLI isn't on your `PATH`. Add `~/.local/bin`, or
 Start a new session after installing it. Then check that you ran
 `waymark skill install` with the right `--client`.
 
+**`refusing to overwrite existing file or symlink`**
+The skill was installed as a link to a source checkout. Remove the link, then
+run the command again.
+
 **`refusing to overwrite unmanaged directory`**
 A `waymark` skill folder that the CLI didn't create is already there. Move it
 elsewhere and run the command again.
@@ -26,9 +30,16 @@ elsewhere, then run the command again.
 
 ## Signing in
 
-**`not logged in`, or `device token authentication failed`**
-Access has expired or was revoked, or the control address changed. Run
-`waymark login --server` with the instance's address.
+**`no server configured` or `not logged in`**
+This computer hasn't joined an instance. Run `waymark login --server` with the
+instance's address.
+
+**`server 401: unauthorized` or `device token authentication failed`**
+Access has expired or was revoked. Run `waymark login --server` again.
+
+**`server 308`, `server returned HTTP 308`, or `saved token belongs to a different control origin`**
+The instance moved to a new address. Ask the owner for it, then run
+`waymark login --server` with the new one.
 
 **`device authorization expired`**
 The code lasts ten minutes. Run `waymark login` again and approve it sooner.
@@ -56,6 +67,14 @@ This computer joined with `--read-only`. Run `waymark login` again without it.
 **An update fails with HTTP 409**
 Someone changed the page after you downloaded it. Pull the current version into
 a new file, add your changes, and update again.
+
+**An update replaced someone else's change**
+A plain `waymark update` always overwrites. To stop when the page has changed,
+pass the `updated_at` value that `waymark pull` saved beside the file:
+
+```bash
+waymark update --if-updated-at "2026-12-31T09:00:00Z" PAGE_ID report.html
+```
 
 **The page works but its images are gone**
 Files expire on their own schedule. Upload them again with the same `--ttl` as

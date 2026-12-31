@@ -19,13 +19,13 @@ FILE=waymark_${VERSION}_${OS}_${ARCH}.tar.gz
 cd "$(mktemp -d)"
 curl -fsSLO "$BASE/$FILE"
 curl -fsSLO "$BASE/SHA256SUMS"
-grep " $FILE\$" SHA256SUMS | shasum -a 256 -c -
 mkdir -p ~/.local/bin
-tar -xzf "$FILE" -C ~/.local/bin ./waymark
+grep " $FILE\$" SHA256SUMS | shasum -a 256 -c - &&
+  tar -xzf "$FILE" -C ~/.local/bin ./waymark
 ```
 
-Stop if the check does not print `OK`. If your system has no `shasum`, use
-`sha256sum -c -` in its place.
+The check prints `OK`, and nothing is installed if it fails. If your system has
+no `shasum`, use `sha256sum -c -` in its place.
 
 **Windows.** Download the `.zip` from the
 [releases page](https://github.com/Onkarj012/Waymark/releases). Windows builds

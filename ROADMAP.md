@@ -5,6 +5,8 @@ Nothing listed here is built yet unless the [changelog](CHANGELOG.md) says so.
 
 ## v0.4.x: prove what we already promise
 
+- Restore a Cloudflare backup that holds large pages and files. Today
+  Cloudflare refuses to import them.
 - Test simultaneous sign-ins and conflicting updates against a real local D1
   database.
 - Run the CLI on Windows in CI.

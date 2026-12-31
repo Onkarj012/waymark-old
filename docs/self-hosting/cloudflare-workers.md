@@ -88,6 +88,9 @@ npm run deploy:content
 
 ## 7. Connect this computer
 
+Use the **Pages** address that `configure` printed. If you set your own domain,
+that is the one to use, because the free address won't answer:
+
 ```bash
 waymark login --server https://waymark-content.my-account.workers.dev
 ```
